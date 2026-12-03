@@ -43,6 +43,9 @@ def load_model():
             print(f"⏳ Loading Whisper '{model_name}' on {processor}...")
             loaded = WhisperModel(model_name, device=device, compute_type=compute_type)
 
+            # force lazy dlopen of cublas/cudnn at boot instead of failing mid-request
+            list(loaded.transcribe(np.zeros(8000, dtype=np.float32), vad_filter=False)[0])
+
             model = loaded
             model_status = "online"
             state.event_queue.append({

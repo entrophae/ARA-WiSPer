@@ -1,7 +1,6 @@
 #!/bin/bash
 
-# Add existing CUDA libraries to the environment
-export LD_LIBRARY_PATH="$(find /opt/conda/lib/python3.12/site-packages/nvidia -type d -name lib | tr '\n' ':')$LD_LIBRARY_PATH"
+# avoid ctranslate2 + silero-vad OpenMP thread deadlock
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 
@@ -13,10 +12,16 @@ fi
 echo "Entering venv..."
 source venv/bin/activate
 
-if ! command -v gunicorn &> /dev/null; then
-    echo "Dependencies missing. Installing from requirements.txt..."
-    pip install -r requirements.txt
+# only reinstall if requirements.txt changed
+REQ_HASH=$(sha256sum requirements.txt | awk '{print $1}')
+if [ ! -f "venv/.req_hash" ] || [ "$(cat venv/.req_hash)" != "$REQ_HASH" ]; then
+    echo "Syncing dependencies from requirements.txt..."
+    pip install --no-cache-dir -r requirements.txt && echo "$REQ_HASH" > venv/.req_hash
 fi
+
+# discover nvidia libs across /opt/conda envs without hardcoding python version or env name
+CONDA_NVIDIA_LIBS=$(find /opt/conda/envs /opt/conda/lib -type d -path "*/nvidia/*/lib" 2>/dev/null | tr '\n' ':')
+export LD_LIBRARY_PATH="${CONDA_NVIDIA_LIBS}${LD_LIBRARY_PATH}"
 
 set -a
 source .env
