@@ -60,11 +60,6 @@ class KnowledgeDatabaseTool : Tool  {
             return JSONObject().put("error", "No search topic provided").toString()
         }
 
-        if (!context.apiKeyManager.isInternetSearchAvailable()) {
-            Log.d(ProxySettingsRepository.TAG, "TOOL No intenet search availbale")
-            return JSONObject().put("error", context.apiKeyManager.searchSetupMessage).toString()
-        }
-
         val userId = ProxySettingsRepository.activeUserId
 
         return try {
